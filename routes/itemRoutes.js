@@ -1,60 +1,36 @@
+// 文件路径: routes/itemRoutes.js
 const express = require('express');
 const router = express.Router();
-const Item = require('../models/Item'); // 确保这里文件夹名和你改完后的一致
+// 1. 引入你刚刚写的 Model
+const Item = require('../models/Item'); 
 
-// 1. POST: 提交新报告 [cite: 58, 59, 86]
+// 2. 创建一个 POST 路由来接收并保存数据
 router.post('/api/items', async (req, res) => {
     try {
-        const newItem = new Item(req.body);
+        // 从请求体 (req.body) 中获取前端发来的数据
+        const itemData = req.body;
+
+        // 使用 Mongoose Model 创建一条新记录
+        const newItem = new Item(itemData);
+
+        // 使用 .save() 将数据真正保存到 MongoDB
         const savedItem = await newItem.save();
-        res.status(201).json(savedItem);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-});
 
-// 2. GET: 查看所有项目 [cite: 60, 61, 85]
-router.get('/api/items', async (req, res) => {
-    try {
-        const items = await Item.find().sort({ createdAt: -1 });
-        res.json(items);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
+        // 成功后，返回 201 Created 状态码和保存的数据
+        res.status(201).json({
+            success: true,
+            message: "数据已成功存入 MongoDB！",
+            data: savedItem
+        });
 
-// 3. GET: 查看单个详情 [cite: 62]
-router.get('/api/items/:id', async (req, res) => {
-    try {
-        const item = await Item.findById(req.params.id);
-        if (!item) return res.status(404).json({ message: "Item not found" });
-        res.json(item);
-    } catch (err) {
-        res.status(500).json({ message: err.message });
-    }
-});
-
-// 4. PATCH: 更新状态 (Active -> Claimed) [cite: 63, 88]
-router.patch('/api/items/:id', async (req, res) => {
-    try {
-        const updatedItem = await Item.findByIdAndUpdate(
-            req.params.id, 
-            { status: req.body.status }, 
-            { new: true }
-        );
-        res.json(updatedItem);
-    } catch (err) {
-        res.status(400).json({ message: err.message });
-    }
-});
-
-// 5. DELETE: 删除报告 [cite: 64, 90]
-router.delete('/api/items/:id', async (req, res) => {
-    try {
-        await Item.findByIdAndDelete(req.params.id);
-        res.json({ message: "Report deleted" });
-    } catch (err) {
-        res.status(500).json({ message: err.message });
+    } catch (error) {
+        // 如果出错（比如漏填了 required 的字段），捕获错误并返回给前端
+        console.error("保存失败:", error);
+        res.status(400).json({
+            success: false,
+            message: "保存数据失败",
+            error: error.message
+        });
     }
 });
 
